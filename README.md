@@ -1,3 +1,19 @@
+## Credits
+
+BLACK Web is an independent, unofficial project
+based on PS2 Web Recomp by Samir Nuri.
+
+Original repository:
+https://github.com/snuri00/ps2-web-recomp
+
+This project does not distribute copyrighted game
+files. Users must provide their own legally
+obtained copy of BLACK (2006).
+
+This project is not affiliated with Electronic
+Arts or Criterion Games.
+
+
 # PS2 Web Recomp
 
 <a href="https://news.ycombinator.com/item?id=50052251"><img src="https://hackergit.org/badge/snuri00/ps2-web-recomp.svg" alt="Hacker News" height="20"></a>
