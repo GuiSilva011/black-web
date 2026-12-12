@@ -1,0 +1,10 @@
+gametitle=BLACK (USA) SLUS-21376
+comment=Experimental intro skip patch for BLACK Web
+
+// SkipIntroCredits
+// Original: 1071000C
+patch=1,EE,00103CB0,word,00000000
+
+// StartMainMenuSkip
+// Original: 10710007
+patch=1,EE,00103BC0,word,00000000
