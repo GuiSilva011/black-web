@@ -630,15 +630,18 @@ const keyMap = {
   ArrowDown: 6,
   ArrowLeft: 7,
 
-  KeyZ: 14,
+  KeyZ: 6,
   KeyX: 13,
-  KeyR: 15,
-  KeyE: 12,
+  KeyR: 14,
+  KeyE: 15,
+  KeyC: 8,
+  KeyH: 12,
 
   KeyQ: 10,
   KeyT: 11,
   Digit1: 8,
   Digit2: 9,
+  KeyG: 9,
 
   Enter: 3,
   Backspace: 0
@@ -661,6 +664,41 @@ document.addEventListener('visibilitychange', () => {
 });
 const padButtons = [[0, 14], [1, 13], [2, 15], [3, 12], [4, 10], [5, 11], [6, 8], [7, 9], [8, 0], [9, 3], [10, 1], [11, 2],
                     [12, 4], [13, 6], [14, 7], [15, 5]];
+const gameStage = document.getElementById('stage');
+let mouseDX = 0, mouseDY = 0;
+let mouseButtons = 0, mousePresses = 0;
+let wheelButton = 0, wheelRelease = false;
+function updateMouseButtons(event) {
+  if (document.pointerLockElement !== gameStage) return;
+  const next = ((event.buttons & 1) ? 1 << 11 : 0) | ((event.buttons & 2) ? 1 << 10 : 0);
+  mousePresses |= next & ~mouseButtons;
+  mouseButtons = next;
+}
+document.addEventListener('mousedown', updateMouseButtons);
+document.addEventListener('mouseup', updateMouseButtons);
+gameStage.addEventListener('contextmenu', (event) => event.preventDefault());
+gameStage.addEventListener('wheel', (event) => {
+  if (document.pointerLockElement !== gameStage || !event.deltaY) return;
+  event.preventDefault();
+  wheelButton = event.deltaY < 0 ? 1 << 7 : 1 << 5;
+}, { passive: false });
+gameStage.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'mouse' || event.button !== 0 || document.pointerLockElement) return;
+  gameStage.requestPointerLock?.()?.catch(() => note('Mouse capture unavailable'));
+});
+document.addEventListener('mousemove', (event) => {
+  if (document.pointerLockElement !== gameStage) return;
+  mouseDX += event.movementX;
+  mouseDY += event.movementY;
+});
+function resetMouseMotion() {
+  mouseButtons = mousePresses = wheelButton = 0;
+  wheelRelease = false;
+  mouseDX = 0;
+  mouseDY = 0;
+}
+document.addEventListener('pointerlockchange', resetMouseMotion);
+window.addEventListener('blur', resetMouseMotion);
 const axis = (v) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5)));
 // the keyboard and touch controls are player 1 along with the first gamepad, a second gamepad is player 2
 const players = [0, 1].map(() => ({ plugged: false, pad: -1, pressure: '', strong: 0, weak: 0, rumbleAt: 0 }));
@@ -676,7 +714,19 @@ function pollPlayer(port, gamepad, own) {
   let buttons = 0, lx = 128, ly = 128, rx = 128, ry = 128;
   const pressure = new Array(16).fill(255);
   if (own) {
-  buttons |= touchPad.buttons;
+  // Six pixels per sample gives full deflection on the right stick.
+  rx = axis(mouseDX / 6);
+  ry = axis(mouseDY / 6);
+  mouseDX = mouseDY = 0;
+  buttons |= mouseButtons | mousePresses | touchPad.buttons;
+  mousePresses = 0;
+  if (wheelRelease) {
+    wheelRelease = false;
+  } else if (wheelButton) {
+    buttons |= wheelButton;
+    wheelButton = 0;
+    wheelRelease = true;
+  }
 
   for (const k of keys) {
     if (k in keyMap) buttons |= 1 << keyMap[k];
